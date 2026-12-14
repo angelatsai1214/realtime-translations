@@ -10,10 +10,10 @@ export type Language = {
 export const LANGUAGES: Language[] = [
   {
     code: "zh",
-    stt: "zh-CN",
+    stt: "zh-TW",
     tts: "zh",
-    name: "Mandarin Chinese",
-    native: "中文",
+    name: "Traditional Chinese",
+    native: "繁體中文",
     script: "cjk",
   },
   {

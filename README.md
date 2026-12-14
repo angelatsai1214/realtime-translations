@@ -52,7 +52,7 @@ The interpreter worker never waits for end-of-turn. It flushes on punctuation, a
 
    That is `uv run python agent.py dev` inside `agent/`. The worker registers as `interpreter` and is dispatched when someone joins a room.
 
-4. Open the app, pick **中文** for your dad and start a call. Send the room link to the English speaker. They pick **English**.
+4. Open the app, pick **繁體中文** for your dad and start a call. Send the room link to the English speaker. They pick **English**.
 
 Optional: `GOOGLE_TRANSLATE_API_KEY` makes clause translation faster than the LLM fallback. LiveKit Inference still covers STT and TTS with only the LiveKit keys.
 

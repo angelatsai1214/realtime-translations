@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -57,11 +57,6 @@ export function JoinHome({
     const query = new URLSearchParams({ name: displayName, language });
     router.push(`/room/${room}?${query.toString()}`);
   }
-
-  const selected = useMemo(
-    () => LANGUAGES.find((item) => item.code === language),
-    [language],
-  );
 
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-10 px-4 py-10 sm:px-6 sm:py-16">
@@ -173,9 +168,9 @@ export function JoinHome({
         <h2 className="text-base font-medium">{copy.howTitle}</h2>
         <p className="max-w-2xl text-sm leading-7 text-muted-foreground">{copy.howBody}</p>
         <ol className="grid gap-3 sm:grid-cols-3">
-          <Step n="1" title="STT" body={selected?.native === "中文" ? "把你的话听写成短句" : "Transcribe clauses as you talk"} />
-          <Step n="2" title="Translate" body={ui === "zh" ? "立刻翻成对方的语言" : "Translate each clause immediately"} />
-          <Step n="3" title="TTS" body={ui === "zh" ? "用对方的语言读出来，和你还在说的话叠在一起" : "Speak it over the rest of your sentence"} />
+          <Step n="1" title="STT" body={ui === "zh" ? "把你的話聽寫成短句" : "Transcribe clauses as you talk"} />
+          <Step n="2" title="Translate" body={ui === "zh" ? "立刻翻成對方的語言" : "Translate each clause immediately"} />
+          <Step n="3" title="TTS" body={ui === "zh" ? "用對方的語言讀出來，和你還在說的話疊在一起" : "Speak it over the rest of your sentence"} />
         </ol>
       </section>
     </main>

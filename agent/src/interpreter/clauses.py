@@ -6,7 +6,7 @@ _CJK = {"zh", "ja", "ko"}
 _SENTENCE_END = re.compile(r"[.!?。！？…]+[\"'”’)\]]*$")
 _CLAUSE_BREAK = re.compile(r"[,;:，、；]$")
 _FILLER = re.compile(
-    r"^(um+|uh+|erm+|ah+|hmm+|mm+|yeah|ok|okay|那个|嗯+|啊+|呃+|唔+)$",
+    r"^(um+|uh+|erm+|ah+|hmm+|mm+|yeah|ok|okay|那个|那個|嗯+|啊+|呃+|唔+)$",
     re.IGNORECASE,
 )
 class EagerClauseBuffer:

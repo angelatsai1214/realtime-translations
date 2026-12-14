@@ -45,7 +45,7 @@ export const COPY: Record<UiLang, Copy> = {
   en: {
     product: "Beside",
     tagline: "Speak in your language. They hear theirs while you are still talking.",
-    taglineOther: "用你的语言说话。对方会马上听到翻译，不必等你说完。",
+    taglineOther: "用你的語言說話。對方會馬上聽到翻譯，不必等你說完。",
     howTitle: "How the overlap works",
     howBody:
       "As you speak, short clauses are transcribed, translated, and spoken in the other language about two seconds later — over the rest of what you are saying, like a simultaneous interpreter.",
@@ -84,45 +84,45 @@ export const COPY: Record<UiLang, Copy> = {
       "Sample mode — LiveKit keys are not set, so this is the call layout only. Translation audio starts after keys and the worker are running.",
   },
   zh: {
-    product: "Beside 边说边译",
-    tagline: "用你的语言说话。对方会马上听到翻译，不必等你说完。",
+    product: "Beside 邊說邊譯",
+    tagline: "用你的語言說話。對方會馬上聽到翻譯，不必等你說完。",
     taglineOther: "Speak in your language. They hear theirs while you are still talking.",
-    howTitle: "为什么能边说边译",
+    howTitle: "為什麼能邊說邊譯",
     howBody:
-      "你一边说，系统一边把短句听写成文字、翻译，再用对方的语言读出来。大约两秒后开始出声，和你还在说的话叠在一起，像同声传译。",
-    speakPrompt: "我会说",
+      "你一邊說，系統一邊把短句聽寫成文字、翻譯，再用對方的語言讀出來。大約兩秒後開始出聲，和你還在說的話疊在一起，像同聲傳譯。",
+    speakPrompt: "我會說",
     yourName: "你的名字",
     namePlaceholder: "爸爸，或你的名字",
-    startRoom: "开始通话",
-    joinRoom: "用房间号加入",
-    roomCode: "房间号",
-    roomCodePlaceholder: "六个字母",
-    needMic: "通话需要使用麦克风。请尽量戴耳机，避免扬声器里的翻译再被麦克风听到。",
-    setupTitle: "还没有接上 LiveKit",
+    startRoom: "開始通話",
+    joinRoom: "用房間號加入",
+    roomCode: "房間號",
+    roomCodePlaceholder: "六個字母",
+    needMic: "通話需要使用麥克風。請盡量戴耳機，避免揚聲器裡的翻譯再被麥克風聽到。",
+    setupTitle: "還沒有接上 LiveKit",
     setupBody:
-      "房间界面可以先看。要听到实时翻译，请填入 LiveKit Cloud 密钥并运行翻译程序。在此之前只是演示布局，不会出声翻译。",
-    waitingOther: "正在等对方加入",
-    waitingInterpreter: "正在等翻译程序加入",
-    live: "通话中",
-    youSpeak: "你正在说",
-    theyHear: "对方听到",
+      "房間介面可以先看。要聽到即時翻譯，請填入 LiveKit Cloud 金鑰並執行翻譯程式。在此之前只是示範版面，不會出聲翻譯。",
+    waitingOther: "正在等對方加入",
+    waitingInterpreter: "正在等翻譯程式加入",
+    live: "通話中",
+    youSpeak: "你正在說",
+    theyHear: "對方聽到",
     captions: "字幕",
-    originalVolume: "原声大小",
-    mute: "关闭麦克风",
-    unmute: "打开麦克风",
-    leave: "离开",
-    copyLink: "复制邀请链接",
-    copied: "已复制",
-    headphones: "尽量戴耳机，避免翻译声音再进麦克风。",
-    latency: "开口到译出",
-    emptyCaptions: "有人说话时，原文和译文会出现在这里。",
-    errorGeneric: "无法加入房间。请检查 LiveKit 密钥后再试。",
-    errorMic: "没有麦克风权限。请允许麦克风后刷新。",
-    connecting: "正在连接…",
-    interpreterReady: "翻译正在听",
-    interpreterMissing: "翻译程序还没有进入这个房间",
+    originalVolume: "原聲大小",
+    mute: "關閉麥克風",
+    unmute: "打開麥克風",
+    leave: "離開",
+    copyLink: "複製邀請連結",
+    copied: "已複製",
+    headphones: "盡量戴耳機，避免翻譯聲音再進麥克風。",
+    latency: "開口到譯出",
+    emptyCaptions: "有人說話時，原文和譯文會出現在這裡。",
+    errorGeneric: "無法加入房間。請檢查 LiveKit 金鑰後再試。",
+    errorMic: "沒有麥克風權限。請允許麥克風後重新整理。",
+    connecting: "正在連線…",
+    interpreterReady: "翻譯正在聽",
+    interpreterMissing: "翻譯程式還沒有進入這個房間",
     sampleBanner:
-      "示例模式 — 还没有 LiveKit 密钥，所以这只是通话界面。填入密钥并运行翻译程序后，才会听到译出的声音。",
+      "範例模式 — 還沒有 LiveKit 金鑰，所以這只是通話介面。填入金鑰並執行翻譯程式後，才會聽到譯出的聲音。",
   },
 };
 
@@ -132,7 +132,7 @@ export function uiLangFromSpeech(code: string): UiLang {
 
 export function theyHearLabel(language: Language, ui: UiLang): string {
   if (ui === "zh") {
-    return language.code === "en" ? "英语" : language.native;
+    return language.code === "en" ? "英語" : language.native;
   }
   return language.name;
 }

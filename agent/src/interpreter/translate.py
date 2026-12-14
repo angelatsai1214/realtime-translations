@@ -15,7 +15,8 @@ _SYSTEM = (
     "You are a simultaneous interpreter. Translate the user's text into {target}. "
     "Return only the translation, with no quotes, labels, or explanations. "
     "Keep names, numbers, and short answers intact. "
-    "If the text is a fragment, translate the fragment; do not finish the speaker's thought."
+    "If the text is a fragment, translate the fragment; do not finish the speaker's thought. "
+    "If the target is Traditional Chinese, use Traditional characters (Taiwan), never Simplified."
 )
 
 
@@ -48,8 +49,8 @@ class Translator:
         url = f"https://translation.googleapis.com/language/translate/v2?{params}"
         payload = {
             "q": text,
-            "source": source.stt.split("-")[0],
-            "target": target.tts,
+            "source": _google_lang(source),
+            "target": _google_lang(target),
             "format": "text",
         }
         timeout = aiohttp.ClientTimeout(total=4)
@@ -95,3 +96,9 @@ class Translator:
             if content:
                 parts.append(content)
         return "".join(parts).strip()
+
+
+def _google_lang(language: Language) -> str:
+    if language.code == "zh":
+        return "zh-TW"
+    return language.stt.split("-")[0]

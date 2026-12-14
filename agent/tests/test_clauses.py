@@ -24,7 +24,7 @@ class ClauseTests(unittest.TestCase):
 
     def test_chinese_sentence(self) -> None:
         buf = EagerClauseBuffer("zh")
-        self.assertEqual(buf.push("我今天想去超市买菜。"), ["我今天想去超市买菜。"])
+        self.assertEqual(buf.push("我今天想去超市買菜。"), ["我今天想去超市買菜。"])
 
     def test_filler_ignored(self) -> None:
         buf = EagerClauseBuffer("en")

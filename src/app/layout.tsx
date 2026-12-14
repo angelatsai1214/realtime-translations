@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Noto_Sans, Noto_Sans_SC } from "next/font/google";
+import { Noto_Sans, Noto_Sans_TC } from "next/font/google";
 import "./globals.css";
 
 const notoSans = Noto_Sans({
@@ -7,7 +7,7 @@ const notoSans = Noto_Sans({
   subsets: ["latin"],
 });
 
-const notoSansSc = Noto_Sans_SC({
+const notoSansTc = Noto_Sans_TC({
   variable: "--font-cjk",
   subsets: ["latin"],
   weight: ["400", "500", "700"],
@@ -23,7 +23,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${notoSans.variable} ${notoSansSc.variable} h-full antialiased`}
+      className={`${notoSans.variable} ${notoSansTc.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-background text-foreground">{children}</body>
     </html>

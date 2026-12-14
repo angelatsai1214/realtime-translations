@@ -434,12 +434,12 @@ function SampleCaptions({ ui }: { ui: UiLang }) {
   const rows =
     ui === "zh"
       ? [
-          { who: "爸爸", original: "今天医院怎么走？", translated: "How do I get to the hospital today?" },
-          { who: "Alex", original: "Take the elevator to the third floor.", translated: "坐电梯到三楼。" },
+          { who: "爸爸", original: "今天醫院怎麼走？", translated: "How do I get to the hospital today?" },
+          { who: "Alex", original: "Take the elevator to the third floor.", translated: "坐電梯到三樓。" },
         ]
       : [
-          { who: "Dad", original: "今天医院怎么走？", translated: "How do I get to the hospital today?" },
-          { who: "Alex", original: "Take the elevator to the third floor.", translated: "坐电梯到三楼。" },
+          { who: "Dad", original: "今天醫院怎麼走？", translated: "How do I get to the hospital today?" },
+          { who: "Alex", original: "Take the elevator to the third floor.", translated: "坐電梯到三樓。" },
         ];
   return (
     <div className="flex flex-col gap-3">
