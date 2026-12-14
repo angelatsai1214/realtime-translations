@@ -1,37 +1,25 @@
 import { Suspense } from "react";
-import { redirect } from "next/navigation";
-import { RoomCall } from "@/components/room-call";
-import { isLanguageCode } from "@/lib/languages";
+import { RoomGate } from "@/components/room-gate";
 
 export default function RoomPage({
   params,
-  searchParams,
 }: {
   params: Promise<{ code: string }>;
-  searchParams: Promise<{ name?: string; language?: string }>;
 }) {
   return (
     <Suspense fallback={<RoomFallback />}>
-      <RoomLoaded params={params} searchParams={searchParams} />
+      <RoomFromParams params={params} />
     </Suspense>
   );
 }
 
-async function RoomLoaded({
-  params,
-  searchParams,
-}: {
-  params: Promise<{ code: string }>;
-  searchParams: Promise<{ name?: string; language?: string }>;
-}) {
+async function RoomFromParams({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
-  const query = await searchParams;
-  const name = query.name?.trim();
-  const language = query.language ?? "";
-  if (!name || !isLanguageCode(language)) {
-    redirect(`/?room=${code}`);
-  }
-  return <RoomCall code={code.toLowerCase()} name={name} language={language} />;
+  return (
+    <Suspense fallback={<RoomFallback />}>
+      <RoomGate code={code.toLowerCase()} />
+    </Suspense>
+  );
 }
 
 function RoomFallback() {

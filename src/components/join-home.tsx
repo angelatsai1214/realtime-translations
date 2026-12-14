@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { COPY, uiLangFromSpeech, type UiLang } from "@/lib/copy";
+import { COPY, uiLangFromSpeech } from "@/lib/copy";
 import { LANGUAGES, type Language } from "@/lib/languages";
 import { createRoomCode, normalizeRoomCode } from "@/lib/room-code";
 import { cn } from "@/lib/utils";
@@ -14,13 +14,19 @@ type ConfigResponse = {
   livekitHost: string | null;
 };
 
-export function JoinHome({ defaultRoom }: { defaultRoom?: string }) {
+export function JoinHome({
+  defaultRoom,
+  fixedRoom,
+}: {
+  defaultRoom?: string;
+  fixedRoom?: string;
+}) {
   const router = useRouter();
-  const [ui, setUi] = useState<UiLang>("en");
   const [language, setLanguage] = useState("zh");
   const [name, setName] = useState("");
-  const [joinCode, setJoinCode] = useState(defaultRoom ?? "");
+  const [joinCode, setJoinCode] = useState(fixedRoom ?? defaultRoom ?? "");
   const [configured, setConfigured] = useState<boolean | null>(null);
+  const ui = uiLangFromSpeech(language);
   const copy = COPY[ui];
 
   useEffect(() => {
@@ -44,7 +50,6 @@ export function JoinHome({ defaultRoom }: { defaultRoom?: string }) {
 
   function pickLanguage(next: Language) {
     setLanguage(next.code);
-    setUi(uiLangFromSpeech(next.code));
   }
 
   function persistAndGo(room: string) {
@@ -116,21 +121,23 @@ export function JoinHome({ defaultRoom }: { defaultRoom?: string }) {
         <p className="text-sm leading-6 text-muted-foreground">{copy.needMic}</p>
       </section>
 
-      <div className="flex flex-col gap-3 sm:flex-row">
-        <Button
-          size="lg"
-          className="h-12 flex-1 text-base"
-          onClick={() => persistAndGo(createRoomCode())}
-        >
-          {copy.startRoom}
-        </Button>
-      </div>
+      {fixedRoom ? null : (
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <Button
+            size="lg"
+            className="h-12 flex-1 text-base"
+            onClick={() => persistAndGo(createRoomCode())}
+          >
+            {copy.startRoom}
+          </Button>
+        </div>
+      )}
 
       <form
         className="space-y-3 rounded-xl border border-border bg-card p-4"
         onSubmit={(event) => {
           event.preventDefault();
-          const room = normalizeRoomCode(joinCode);
+          const room = normalizeRoomCode(fixedRoom ?? joinCode);
           if (room) {
             persistAndGo(room);
           }
@@ -138,16 +145,27 @@ export function JoinHome({ defaultRoom }: { defaultRoom?: string }) {
       >
         <label className="block space-y-2">
           <span className="text-sm font-medium">{copy.joinRoom}</span>
-          <Input
-            value={joinCode}
-            onChange={(event) => setJoinCode(event.target.value)}
-            placeholder={copy.roomCodePlaceholder}
-            className="h-12 text-base uppercase tracking-[0.2em]"
-            autoCapitalize="characters"
-          />
+          {fixedRoom ? (
+            <p className="font-mono text-2xl font-semibold tracking-[0.18em] uppercase">
+              {fixedRoom}
+            </p>
+          ) : (
+            <Input
+              value={joinCode}
+              onChange={(event) => setJoinCode(event.target.value)}
+              placeholder={copy.roomCodePlaceholder}
+              className="h-12 text-base uppercase tracking-[0.2em]"
+              autoCapitalize="characters"
+            />
+          )}
         </label>
-        <Button type="submit" variant="outline" size="lg" className="h-12 w-full text-base">
-          {copy.joinRoom}
+        <Button
+          type="submit"
+          variant={fixedRoom ? "default" : "outline"}
+          size="lg"
+          className="h-12 w-full text-base"
+        >
+          {fixedRoom ? copy.startRoom : copy.joinRoom}
         </Button>
       </form>
 
