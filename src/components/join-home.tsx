@@ -1,0 +1,176 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { COPY, uiLangFromSpeech, type UiLang } from "@/lib/copy";
+import { LANGUAGES, type Language } from "@/lib/languages";
+import { createRoomCode, normalizeRoomCode } from "@/lib/room-code";
+import { cn } from "@/lib/utils";
+
+type ConfigResponse = {
+  configured: boolean;
+  livekitHost: string | null;
+};
+
+export function JoinHome({ defaultRoom }: { defaultRoom?: string }) {
+  const router = useRouter();
+  const [ui, setUi] = useState<UiLang>("en");
+  const [language, setLanguage] = useState("zh");
+  const [name, setName] = useState("");
+  const [joinCode, setJoinCode] = useState(defaultRoom ?? "");
+  const [configured, setConfigured] = useState<boolean | null>(null);
+  const copy = COPY[ui];
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/config")
+      .then((response) => response.json())
+      .then((data: ConfigResponse) => {
+        if (!cancelled) {
+          setConfigured(Boolean(data.configured));
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setConfigured(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  function pickLanguage(next: Language) {
+    setLanguage(next.code);
+    setUi(uiLangFromSpeech(next.code));
+  }
+
+  function persistAndGo(room: string) {
+    const displayName = name.trim() || (ui === "zh" ? "爸爸" : "Guest");
+    const query = new URLSearchParams({ name: displayName, language });
+    router.push(`/room/${room}?${query.toString()}`);
+  }
+
+  const selected = useMemo(
+    () => LANGUAGES.find((item) => item.code === language),
+    [language],
+  );
+
+  return (
+    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-10 px-4 py-10 sm:px-6 sm:py-16">
+      <header className="space-y-4">
+        <p className="text-sm font-medium tracking-wide text-primary">{copy.product}</p>
+        <h1 className="max-w-xl text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
+          {copy.tagline}
+        </h1>
+        <p className="max-w-xl text-lg text-muted-foreground text-pretty">{copy.taglineOther}</p>
+      </header>
+
+      {configured === false ? (
+        <div className="rounded-xl border border-amber-700/20 bg-amber-50 px-4 py-3 text-sm text-amber-950">
+          <p className="font-medium">{copy.setupTitle}</p>
+          <p className="mt-1 leading-6">{copy.setupBody}</p>
+        </div>
+      ) : null}
+
+      <section className="space-y-3">
+        <h2 className="text-base font-medium">{copy.speakPrompt}</h2>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {LANGUAGES.map((item) => {
+            const active = item.code === language;
+            return (
+              <button
+                key={item.code}
+                type="button"
+                onClick={() => pickLanguage(item)}
+                className={cn(
+                  "rounded-xl border px-3 py-4 text-left transition-colors",
+                  active
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-border bg-card hover:bg-muted",
+                )}
+              >
+                <span className="block text-lg font-medium">{item.native}</span>
+                <span className={cn("block text-sm", active ? "opacity-80" : "text-muted-foreground")}>
+                  {item.name}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className="space-y-3">
+        <label className="block space-y-2">
+          <span className="text-sm font-medium">{copy.yourName}</span>
+          <Input
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            placeholder={copy.namePlaceholder}
+            className="h-12 text-base"
+            autoComplete="name"
+          />
+        </label>
+        <p className="text-sm leading-6 text-muted-foreground">{copy.needMic}</p>
+      </section>
+
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <Button
+          size="lg"
+          className="h-12 flex-1 text-base"
+          onClick={() => persistAndGo(createRoomCode())}
+        >
+          {copy.startRoom}
+        </Button>
+      </div>
+
+      <form
+        className="space-y-3 rounded-xl border border-border bg-card p-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const room = normalizeRoomCode(joinCode);
+          if (room) {
+            persistAndGo(room);
+          }
+        }}
+      >
+        <label className="block space-y-2">
+          <span className="text-sm font-medium">{copy.joinRoom}</span>
+          <Input
+            value={joinCode}
+            onChange={(event) => setJoinCode(event.target.value)}
+            placeholder={copy.roomCodePlaceholder}
+            className="h-12 text-base uppercase tracking-[0.2em]"
+            autoCapitalize="characters"
+          />
+        </label>
+        <Button type="submit" variant="outline" size="lg" className="h-12 w-full text-base">
+          {copy.joinRoom}
+        </Button>
+      </form>
+
+      <section className="space-y-3 border-t border-border pt-8">
+        <h2 className="text-base font-medium">{copy.howTitle}</h2>
+        <p className="max-w-2xl text-sm leading-7 text-muted-foreground">{copy.howBody}</p>
+        <ol className="grid gap-3 sm:grid-cols-3">
+          <Step n="1" title="STT" body={selected?.native === "中文" ? "把你的话听写成短句" : "Transcribe clauses as you talk"} />
+          <Step n="2" title="Translate" body={ui === "zh" ? "立刻翻成对方的语言" : "Translate each clause immediately"} />
+          <Step n="3" title="TTS" body={ui === "zh" ? "用对方的语言读出来，和你还在说的话叠在一起" : "Speak it over the rest of your sentence"} />
+        </ol>
+      </section>
+    </main>
+  );
+}
+
+function Step({ n, title, body }: { n: string; title: string; body: string }) {
+  return (
+    <div className="rounded-xl bg-muted/60 px-4 py-3">
+      <p className="text-xs font-medium tracking-wide text-muted-foreground">
+        {n} · {title}
+      </p>
+      <p className="mt-1 text-sm leading-6">{body}</p>
+    </div>
+  );
+}

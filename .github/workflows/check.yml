@@ -1,0 +1,33 @@
+name: check
+
+on:
+  push:
+  pull_request:
+
+# GitHub Actions is included on a free personal account (public repos unlimited;
+# private repos get a monthly minutes budget). You do not need GitHub Team.
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: agent
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --group dev
+      - run: uv run ruff check src tests
+      - run: uv run python -m unittest tests.test_clauses
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build

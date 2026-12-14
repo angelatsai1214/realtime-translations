@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Local CI for a personal repo. GitHub Team is not required.
+set -euo pipefail
+root="$(cd "$(dirname "$0")/.." && pwd)"
+
+echo "== Python tests =="
+cd "$root/agent"
+uv sync --group dev
+uv run ruff check src tests
+uv run python -m unittest tests.test_clauses
+
+echo "== Web lint, typecheck, and build =="
+cd "$root"
+npm run lint
+npx tsc --noEmit
+npm run build

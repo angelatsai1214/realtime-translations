@@ -1,0 +1,36 @@
+[project]
+name = "interpreter"
+version = "0.1.0"
+description = "Overlapping voice interpreter for Beside (STT → translate → TTS)"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "livekit-agents>=1.2",
+    "python-dotenv>=1.2.4",
+]
+
+[project.optional-dependencies]
+oss = [
+    "livekit-plugins-openai>=1.2",
+    "livekit-plugins-silero>=1.2",
+]
+
+[project.scripts]
+interpreter = "interpreter:main"
+
+[dependency-groups]
+dev = [
+    "ruff>=0.14",
+]
+
+[tool.ruff]
+target-version = "py312"
+src = ["src", "tests"]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP"]
+
+[build-system]
+requires = ["uv_build>=0.13.15,<0.14.0"]
+build-backend = "uv_build"
