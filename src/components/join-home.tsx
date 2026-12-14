@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,7 +8,7 @@ import { PipelineSettingsForm } from "@/components/pipeline-settings";
 import { COPY, uiLangFromSpeech } from "@/lib/copy";
 import { LANGUAGES, type Language } from "@/lib/languages";
 import {
-  loadStoredPipeline,
+  PIPELINE_STORAGE_KEY,
   parsePipeline,
   pipelineQuery,
   storePipeline,
@@ -34,7 +34,13 @@ export function JoinHome({
   const [language, setLanguage] = useState("zh");
   const [name, setName] = useState("");
   const [joinCode, setJoinCode] = useState(fixedRoom ?? defaultRoom ?? "");
-  const [pipeline, setPipeline] = useState<PipelineSettings>(loadStoredPipeline);
+  const storedPipeline = useSyncExternalStore(
+    subscribePipeline,
+    readPipelineSnapshot,
+    () => "",
+  );
+  const [roomPipeline, setRoomPipeline] = useState<PipelineSettings | null>(null);
+  const pipeline = roomPipeline ?? parseStoredPipeline(storedPipeline);
   const [pipelineLocked, setPipelineLocked] = useState(false);
   const [configured, setConfigured] = useState<boolean | null>(null);
   const ui = uiLangFromSpeech(language);
@@ -73,7 +79,7 @@ export function JoinHome({
         if (cancelled || !data?.settings) {
           return;
         }
-        setPipeline(parsePipeline(data.settings));
+        setRoomPipeline(parsePipeline(data.settings));
         setPipelineLocked(true);
       })
       .catch(() => {
@@ -89,8 +95,8 @@ export function JoinHome({
   }
 
   function updatePipeline(next: PipelineSettings) {
-    setPipeline(next);
     storePipeline(next);
+    window.dispatchEvent(new Event("beside-pipeline"));
   }
 
   function persistAndGo(room: string) {
@@ -229,6 +235,27 @@ export function JoinHome({
       </section>
     </main>
   );
+}
+
+function subscribePipeline(onStoreChange: () => void) {
+  window.addEventListener("storage", onStoreChange);
+  window.addEventListener("beside-pipeline", onStoreChange);
+  return () => {
+    window.removeEventListener("storage", onStoreChange);
+    window.removeEventListener("beside-pipeline", onStoreChange);
+  };
+}
+
+function readPipelineSnapshot() {
+  return localStorage.getItem(PIPELINE_STORAGE_KEY) ?? "";
+}
+
+function parseStoredPipeline(raw: string): PipelineSettings {
+  try {
+    return parsePipeline(raw ? JSON.parse(raw) : {});
+  } catch {
+    return parsePipeline({});
+  }
 }
 
 function Step({ n, title, body }: { n: string; title: string; body: string }) {
