@@ -22,7 +22,7 @@ export function RoomGate({ code }: { code: string }) {
   );
 
   if (!name || !isLanguageCode(language)) {
-    return <JoinHome fixedRoom={code} />;
+    return <JoinHome fixedRoom={code} initialPipeline={settings} />;
   }
 
   if (settings.transport === "pipecat") {

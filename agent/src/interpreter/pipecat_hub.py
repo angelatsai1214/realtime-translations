@@ -27,6 +27,7 @@ class Peer:
     language: Language
     connection: Any
     transport: Any
+    tts: Any | None = None
     task: Any | None = None
     buffer: EagerClauseBuffer = field(init=False)
 
@@ -44,6 +45,8 @@ class TranslationRoom:
 
     async def add(self, peer: Peer) -> None:
         async with self._lock:
+            if len(self.peers) >= 2:
+                raise RoomFullError(f"room {self.code} already has two people")
             self.peers[peer.identity] = peer
         await self.broadcast_peers()
 
@@ -106,15 +109,7 @@ class TranslationRoom:
                 }
             )
             await self.broadcast({"type": "latency", "ttftMs": ttft_ms})
-            tts = other.transport.output() if other.transport else None
-            speak = getattr(tts, "queue_frame", None)
-            if speak and translated:
-                try:
-                    from pipecat.frames.frames import TTSSpeakFrame
-
-                    await speak(TTSSpeakFrame(text=translated))
-                except Exception:
-                    logger.exception("pipecat tts queue failed")
+            await play_translation(other, translated)
 
     async def broadcast(self, payload: dict[str, Any]) -> None:
         for peer in list(self.peers.values()):
@@ -143,7 +138,30 @@ class TranslationRoom:
         await self.broadcast({"type": "peers", "people": people})
 
 
+class RoomFullError(RuntimeError):
+    pass
+
+
 rooms: dict[str, TranslationRoom] = {}
+
+
+async def play_translation(peer: Peer, text: str) -> None:
+    if not text:
+        return
+    tts = peer.tts
+    output = peer.transport.output() if peer.transport else None
+    if tts is None or output is None:
+        return
+    try:
+        from pipecat.processors.frame_processor import FrameDirection
+
+        run_tts = getattr(tts, "run_tts", None)
+        if run_tts is None:
+            return
+        async for frame in run_tts(text):
+            await output.process_frame(frame, FrameDirection.DOWNSTREAM)
+    except Exception:
+        logger.exception("pipecat tts play failed")
 
 
 def room_for(code: str, settings: PipelineSettings) -> TranslationRoom:

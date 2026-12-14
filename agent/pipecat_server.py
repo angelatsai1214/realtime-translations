@@ -47,6 +47,7 @@ def main() -> None:
 
     from interpreter.pipecat_hub import (
         Peer,
+        RoomFullError,
         build_stt,
         build_tts,
         language_from_code,
@@ -97,14 +98,25 @@ def main() -> None:
             webrtc_connection=connection,
             params=TransportParams(audio_in_enabled=True, audio_out_enabled=True),
         )
+        tts = build_tts(language, settings)
         peer = Peer(
             identity=identity,
             name=name,
             language=language,
             connection=connection,
             transport=transport,
+            tts=tts,
         )
-        await room.add(peer)
+        try:
+            await room.add(peer)
+        except RoomFullError:
+            logger.info("room %s is full; closing extra peer", room_code)
+            close = getattr(connection, "disconnect", None) or getattr(connection, "close", None)
+            if close:
+                result = close()
+                if hasattr(result, "__await__"):
+                    await result
+            return
 
         class TranscriptSink(FrameProcessor):
             async def process_frame(self, frame: Frame, direction: FrameDirection):
@@ -118,17 +130,15 @@ def main() -> None:
                 await self.push_frame(frame, direction)
 
         stt = build_stt(language, settings)
-        tts = build_tts(language, settings)
         pipeline = Pipeline(
             [
                 transport.input(),
                 stt,
                 TranscriptSink(),
-                tts,
                 transport.output(),
             ]
         )
-        task = PipelineTask(pipeline, params=PipelineParams(allow_interruptions=True))
+        task = PipelineTask(pipeline, params=PipelineParams(allow_interruptions=False))
         peer.task = task
         runner = PipelineRunner(handle_sigint=False)
 

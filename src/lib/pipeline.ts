@@ -63,6 +63,10 @@ export function pipelineQuery(settings: PipelineSettings): string {
   }).toString();
 }
 
+export function roomInviteUrl(origin: string, code: string, settings: PipelineSettings): string {
+  return `${origin}/room/${code}?${pipelineQuery(settings)}`;
+}
+
 export function loadStoredPipeline(): PipelineSettings {
   if (typeof window === "undefined") {
     return DEFAULT_PIPELINE;

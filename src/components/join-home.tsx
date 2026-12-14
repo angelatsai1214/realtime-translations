@@ -26,9 +26,11 @@ type ConfigResponse = {
 export function JoinHome({
   defaultRoom,
   fixedRoom,
+  initialPipeline,
 }: {
   defaultRoom?: string;
   fixedRoom?: string;
+  initialPipeline?: PipelineSettings;
 }) {
   const router = useRouter();
   const [language, setLanguage] = useState("zh");
@@ -40,7 +42,7 @@ export function JoinHome({
     () => "",
   );
   const [roomPipeline, setRoomPipeline] = useState<PipelineSettings | null>(null);
-  const pipeline = roomPipeline ?? parseStoredPipeline(storedPipeline);
+  const pipeline = roomPipeline ?? initialPipeline ?? parseStoredPipeline(storedPipeline);
   const [pipelineLocked, setPipelineLocked] = useState(false);
   const [configured, setConfigured] = useState<boolean | null>(null);
   const ui = uiLangFromSpeech(language);
