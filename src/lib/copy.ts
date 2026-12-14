@@ -39,6 +39,7 @@ export type Copy = {
   interpreterReady: string;
   interpreterMissing: string;
   sampleBanner: string;
+  sampleBannerPipecat: string;
 };
 
 export const COPY: Record<UiLang, Copy> = {
@@ -82,6 +83,8 @@ export const COPY: Record<UiLang, Copy> = {
     interpreterMissing: "Interpreter worker is not in this room yet",
     sampleBanner:
       "Sample mode — LiveKit keys are not set, so this is the call layout only. Translation audio starts after keys and the worker are running.",
+    sampleBannerPipecat:
+      "Sample mode — the Pipecat worker is not reachable, so this is the call layout only. Run npm run pipecat, then join again.",
   },
   zh: {
     product: "Beside 邊說邊譯",
@@ -123,6 +126,8 @@ export const COPY: Record<UiLang, Copy> = {
     interpreterMissing: "翻譯程式還沒有進入這個房間",
     sampleBanner:
       "範例模式 — 還沒有 LiveKit 金鑰，所以這只是通話介面。填入金鑰並執行翻譯程式後，才會聽到譯出的聲音。",
+    sampleBannerPipecat:
+      "範例模式 — 連不到 Pipecat 翻譯程式，所以這只是通話介面。請執行 npm run pipecat 後再加入。",
   },
 };
 

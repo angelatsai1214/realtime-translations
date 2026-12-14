@@ -3,6 +3,8 @@ import { RoomAgentDispatch, RoomConfiguration } from "@livekit/protocol";
 import { isSameOriginMutation } from "@/lib/csrf";
 import { AGENT_NAME, isLanguageCode, LANGUAGE_ATTRIBUTE } from "@/lib/languages";
 import { readLiveKitConfig } from "@/lib/livekit-env";
+import { parsePipeline } from "@/lib/pipeline";
+import { upsertRoom } from "@/lib/room-store";
 
 const WINDOW_MS = 60_000;
 const MAX_PER_WINDOW = 20;
@@ -40,6 +42,7 @@ export async function POST(request: Request) {
     room?: unknown;
     name?: unknown;
     language?: unknown;
+    settings?: unknown;
   };
 
   const room = sanitizeRoom(String(payload.room ?? ""));
@@ -52,6 +55,7 @@ export async function POST(request: Request) {
   if (!isLanguageCode(language)) {
     return Response.json({ error: "Pick a language" }, { status: 400 });
   }
+  const settings = upsertRoom(room, parsePipeline(payload.settings)).settings;
 
   const identity = `${slug(name)}-${randomId(6)}`;
   const token = new AccessToken(config.apiKey, config.apiSecret, {
@@ -60,6 +64,10 @@ export async function POST(request: Request) {
     ttl: "2h",
     attributes: {
       [LANGUAGE_ATTRIBUTE]: language,
+      transport: settings.transport,
+      stt: settings.stt,
+      tts: settings.tts,
+      translate: settings.translate,
     },
   });
   token.addGrant({
@@ -79,6 +87,7 @@ export async function POST(request: Request) {
     identity,
     room,
     language,
+    settings,
   });
 }
 

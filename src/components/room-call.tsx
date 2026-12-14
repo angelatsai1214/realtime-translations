@@ -22,6 +22,7 @@ import {
   languageByCode,
   parseTranslatedTrackName,
 } from "@/lib/languages";
+import { DEFAULT_PIPELINE, type PipelineSettings } from "@/lib/pipeline";
 import { cn } from "@/lib/utils";
 
 type Caption = {
@@ -55,10 +56,12 @@ export function RoomCall({
   code,
   name,
   language,
+  settings = DEFAULT_PIPELINE,
 }: {
   code: string;
   name: string;
   language: string;
+  settings?: PipelineSettings;
 }) {
   const router = useRouter();
   const [configured, setConfigured] = useState<boolean | null>(null);
@@ -211,6 +214,7 @@ export function RoomCall({
           room: code,
           name,
           language,
+          settings,
         }),
       });
       const payload = (await response.json()) as TokenResponse;
@@ -248,7 +252,7 @@ export function RoomCall({
       elements.clear();
       roomRef.current = null;
     };
-  }, [applySubscriptions, code, copy.errorGeneric, copy.errorMic, language, name]);
+  }, [applySubscriptions, code, copy.errorGeneric, copy.errorMic, language, name, settings]);
 
   useEffect(() => {
     originalVolumeRef.current = originalVolume;

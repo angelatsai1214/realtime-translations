@@ -8,11 +8,12 @@ from livekit.agents import stt as stt_mod
 from livekit.agents import tts as tts_mod
 
 from .languages import Language
+from .settings import STT_INFERENCE, TTS_INFERENCE, PipelineSettings
 
 logger = logging.getLogger("beside.models")
 
 
-def create_stt(language: Language) -> stt_mod.STT:
+def create_stt(language: Language, settings: PipelineSettings | None = None) -> stt_mod.STT:
     """Build STT. Default is streaming Deepgram via LiveKit Inference.
 
     Open-source Whisper is not a streaming model. Pointing STT_BACKEND=openai at a
@@ -20,10 +21,11 @@ def create_stt(language: Language) -> stt_mod.STT:
     pause — that misses the 2–3s overlap target. Use it for offline/privacy mode,
     not for simultaneous interpretation.
     """
-    backend = os.getenv("STT_BACKEND", "inference").strip().lower()
-    if backend in {"openai", "whisper", "local"}:
+    settings = settings or PipelineSettings()
+    backend = os.getenv("STT_BACKEND", "").strip().lower()
+    if settings.stt_is_local or backend in {"openai", "whisper", "local"}:
         return _openai_stt(language)
-    model = os.getenv("STT_MODEL", "deepgram/nova-3")
+    model = STT_INFERENCE.get(settings.stt) or os.getenv("STT_MODEL", "deepgram/nova-3")
     logger.info("STT backend=inference model=%s lang=%s", model, language.stt)
     return inference.STT(
         model=model,
@@ -39,16 +41,17 @@ def create_stt(language: Language) -> stt_mod.STT:
     )
 
 
-def create_tts(language: Language) -> tts_mod.TTS:
+def create_tts(language: Language, settings: PipelineSettings | None = None) -> tts_mod.TTS:
     """Build TTS. Default is Cartesia Sonic 3 via LiveKit Inference.
 
     Kokoro (open weights) works well locally through Kokoro-FastAPI:
     TTS_BACKEND=openai TTS_BASE_URL=http://127.0.0.1:8880/v1 TTS_MODEL=kokoro
     """
-    backend = os.getenv("TTS_BACKEND", "inference").strip().lower()
-    if backend in {"openai", "kokoro", "piper", "local"}:
+    settings = settings or PipelineSettings()
+    backend = os.getenv("TTS_BACKEND", "").strip().lower()
+    if settings.tts_is_local or backend in {"openai", "kokoro", "piper", "local"}:
         return _openai_tts(language)
-    model = os.getenv("TTS_MODEL", "cartesia/sonic-3")
+    model = TTS_INFERENCE.get(settings.tts) or os.getenv("TTS_MODEL", "cartesia/sonic-3")
     logger.info("TTS backend=inference model=%s lang=%s", model, language.tts)
     return inference.TTS(
         model=model,

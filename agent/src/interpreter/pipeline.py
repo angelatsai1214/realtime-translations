@@ -20,6 +20,7 @@ from .languages import (
     translated_track_name,
 )
 from .models import create_stt, create_tts
+from .settings import PipelineSettings, settings_from_attributes
 from .translate import Translator
 
 logger = logging.getLogger("beside.pipeline")
@@ -43,11 +44,12 @@ class OutputVoice:
         room: rtc.Room,
         speaker_identity: str,
         target: Language,
+        settings: PipelineSettings,
     ) -> None:
         self._room = room
         self._speaker_identity = speaker_identity
         self._target = target
-        self._tts = create_tts(target)
+        self._tts = create_tts(target, settings)
         in_rate = getattr(self._tts, "sample_rate", _TTS_RATE) or _TTS_RATE
         self._source = rtc.AudioSource(_ROOM_RATE, 1, queue_size_ms=4000)
         self._resampler = (
@@ -107,16 +109,18 @@ class SpeakerPipeline:
         participant: rtc.RemoteParticipant,
         source: Language,
         translator: Translator,
+        settings: PipelineSettings,
     ) -> None:
         self._room = room
         self._track = track
         self._participant = participant
         self._source = source
         self._translator = translator
+        self._settings = settings
         self._buffer = EagerClauseBuffer(source.code)
         self._voices: dict[str, OutputVoice] = {}
         self._tasks: list[asyncio.Task[None]] = []
-        self._stt = create_stt(source)
+        self._stt = create_stt(source, settings)
         self._stt_stream = self._stt.stream()
         self._speech_started = time.perf_counter()
         self._closed = False
@@ -140,6 +144,7 @@ class SpeakerPipeline:
                 room=self._room,
                 speaker_identity=self._participant.identity,
                 target=target,
+                settings=self._settings,
             )
             self._voices[code] = voice
             self._spawn(self._start_voice(voice, target))
@@ -293,7 +298,8 @@ class SpeakerPipeline:
 class RoomInterpreter:
     def __init__(self, room: rtc.Room) -> None:
         self._room = room
-        self._translator = Translator()
+        self._settings = PipelineSettings()
+        self._translator = Translator(prefer=self._settings.translate)
         self._pipelines: dict[str, SpeakerPipeline] = {}
         self._background: set[asyncio.Task[None]] = set()
 
@@ -329,12 +335,15 @@ class RoomInterpreter:
         language = language_of(participant.attributes.get(LANGUAGE_ATTRIBUTE))
         if language is None:
             language = LANGUAGES["en"]
+        self._settings = settings_from_attributes(participant.attributes)
+        self._translator = Translator(prefer=self._settings.translate)
         pipeline = SpeakerPipeline(
             room=self._room,
             track=track,  # type: ignore[arg-type]
             participant=participant,
             source=language,
             translator=self._translator,
+            settings=self._settings,
         )
         pipeline.start()
         self._pipelines[track.sid] = pipeline

@@ -4,14 +4,23 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PipelineSettingsForm } from "@/components/pipeline-settings";
 import { COPY, uiLangFromSpeech } from "@/lib/copy";
 import { LANGUAGES, type Language } from "@/lib/languages";
+import {
+  loadStoredPipeline,
+  parsePipeline,
+  pipelineQuery,
+  storePipeline,
+  type PipelineSettings,
+} from "@/lib/pipeline";
 import { createRoomCode, normalizeRoomCode } from "@/lib/room-code";
 import { cn } from "@/lib/utils";
 
 type ConfigResponse = {
-  configured: boolean;
-  livekitHost: string | null;
+  livekit: { configured: boolean; host: string | null };
+  pipecat: { configured: boolean };
+  configured?: boolean;
 };
 
 export function JoinHome({
@@ -25,6 +34,8 @@ export function JoinHome({
   const [language, setLanguage] = useState("zh");
   const [name, setName] = useState("");
   const [joinCode, setJoinCode] = useState(fixedRoom ?? defaultRoom ?? "");
+  const [pipeline, setPipeline] = useState<PipelineSettings>(loadStoredPipeline);
+  const [pipelineLocked, setPipelineLocked] = useState(false);
   const [configured, setConfigured] = useState<boolean | null>(null);
   const ui = uiLangFromSpeech(language);
   const copy = COPY[ui];
@@ -34,9 +45,12 @@ export function JoinHome({
     fetch("/api/config")
       .then((response) => response.json())
       .then((data: ConfigResponse) => {
-        if (!cancelled) {
-          setConfigured(Boolean(data.configured));
+        if (cancelled) {
+          return;
         }
+        const livekit = data.livekit?.configured ?? Boolean(data.configured);
+        const pipecat = Boolean(data.pipecat?.configured);
+        setConfigured(livekit || pipecat);
       })
       .catch(() => {
         if (!cancelled) {
@@ -48,13 +62,46 @@ export function JoinHome({
     };
   }, []);
 
+  useEffect(() => {
+    if (!fixedRoom) {
+      return;
+    }
+    let cancelled = false;
+    fetch(`/api/rooms/${fixedRoom}`)
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: { settings?: unknown } | null) => {
+        if (cancelled || !data?.settings) {
+          return;
+        }
+        setPipeline(parsePipeline(data.settings));
+        setPipelineLocked(true);
+      })
+      .catch(() => {
+        /* new room; caller still chooses */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [fixedRoom]);
+
   function pickLanguage(next: Language) {
     setLanguage(next.code);
   }
 
+  function updatePipeline(next: PipelineSettings) {
+    setPipeline(next);
+    storePipeline(next);
+  }
+
   function persistAndGo(room: string) {
     const displayName = name.trim() || (ui === "zh" ? "爸爸" : "Guest");
-    const query = new URLSearchParams({ name: displayName, language });
+    storePipeline(pipeline);
+    const query = new URLSearchParams({
+      name: displayName,
+      language,
+    });
+    const pipelineParams = new URLSearchParams(pipelineQuery(pipeline));
+    pipelineParams.forEach((value, key) => query.set(key, value));
     router.push(`/room/${room}?${query.toString()}`);
   }
 
@@ -115,6 +162,13 @@ export function JoinHome({
         </label>
         <p className="text-sm leading-6 text-muted-foreground">{copy.needMic}</p>
       </section>
+
+      <PipelineSettingsForm
+        value={pipeline}
+        onChange={updatePipeline}
+        locked={pipelineLocked}
+        ui={ui}
+      />
 
       {fixedRoom ? null : (
         <div className="flex flex-col gap-3 sm:flex-row">

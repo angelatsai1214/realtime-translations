@@ -1,0 +1,146 @@
+from __future__ import annotations
+
+import argparse
+import logging
+import sys
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+_root = Path(__file__).resolve().parent
+load_dotenv(_root.parent / ".env.local")
+load_dotenv(_root.parent / ".env")
+load_dotenv(_root / ".env")
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger("beside.pipecat_server")
+
+
+def main() -> None:
+    try:
+        import uvicorn
+        from fastapi import BackgroundTasks, FastAPI
+        from fastapi.middleware.cors import CORSMiddleware
+        from pipecat.frames.frames import (
+            Frame,
+            InterimTranscriptionFrame,
+            TranscriptionFrame,
+            UserStoppedSpeakingFrame,
+        )
+        from pipecat.pipeline.pipeline import Pipeline
+        from pipecat.pipeline.runner import PipelineRunner
+        from pipecat.pipeline.task import PipelineParams, PipelineTask
+        from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
+        from pipecat.transports.base_transport import TransportParams
+        from pipecat.transports.smallwebrtc.connection import IceServer, SmallWebRTCConnection
+        from pipecat.transports.smallwebrtc.request_handler import (
+            SmallWebRTCPatchRequest,
+            SmallWebRTCRequest,
+            SmallWebRTCRequestHandler,
+        )
+        from pipecat.transports.smallwebrtc.transport import SmallWebRTCTransport
+    except ImportError:
+        sys.stderr.write(
+            "Pipecat extra is missing. From agent/: uv sync --extra pipecat\n"
+        )
+        raise
+
+    from interpreter.pipecat_hub import (
+        Peer,
+        build_stt,
+        build_tts,
+        language_from_code,
+        room_for,
+    )
+    from interpreter.settings import parse_settings
+
+    parser = argparse.ArgumentParser(description="Beside Pipecat interpreter")
+    parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument("--port", type=int, default=7860)
+    args = parser.parse_args()
+
+    ice_servers = [IceServer(urls="stun:stun.l.google.com:19302")]
+    handler = SmallWebRTCRequestHandler(ice_servers=ice_servers)
+    app = FastAPI()
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["*"],
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+    @app.get("/health")
+    async def health() -> dict[str, str]:
+        return {"ok": "beside-pipecat"}
+
+    @app.post("/api/offer")
+    async def offer(request: SmallWebRTCRequest, background_tasks: BackgroundTasks):
+        async def on_connection(connection: SmallWebRTCConnection) -> None:
+            background_tasks.add_task(run_peer, connection, request.request_data)
+
+        return await handler.handle_web_request(request, on_connection)
+
+    @app.patch("/api/offer")
+    async def ice(request: SmallWebRTCPatchRequest):
+        await handler.handle_patch_request(request)
+        return {"status": "success"}
+
+    async def run_peer(connection: SmallWebRTCConnection, raw_body: object) -> None:
+        body = raw_body if isinstance(raw_body, dict) else {}
+        room_code = str(body.get("room") or "lobby").lower()
+        name = str(body.get("name") or "Guest")
+        language = language_from_code(str(body.get("language") or "en"))
+        settings = parse_settings(body.get("settings"))
+        identity = f"{name}-{id(connection)}"
+        room = room_for(room_code, settings)
+        transport = SmallWebRTCTransport(
+            webrtc_connection=connection,
+            params=TransportParams(audio_in_enabled=True, audio_out_enabled=True),
+        )
+        peer = Peer(
+            identity=identity,
+            name=name,
+            language=language,
+            connection=connection,
+            transport=transport,
+        )
+        await room.add(peer)
+
+        class TranscriptSink(FrameProcessor):
+            async def process_frame(self, frame: Frame, direction: FrameDirection):
+                await super().process_frame(frame, direction)
+                if isinstance(frame, InterimTranscriptionFrame) and frame.text:
+                    await room.handle_text(peer, frame.text, final=False)
+                elif isinstance(frame, TranscriptionFrame) and frame.text:
+                    await room.handle_text(peer, frame.text, final=True)
+                elif isinstance(frame, UserStoppedSpeakingFrame):
+                    await room.flush(peer)
+                await self.push_frame(frame, direction)
+
+        stt = build_stt(language, settings)
+        tts = build_tts(language, settings)
+        pipeline = Pipeline(
+            [
+                transport.input(),
+                stt,
+                TranscriptSink(),
+                tts,
+                transport.output(),
+            ]
+        )
+        task = PipelineTask(pipeline, params=PipelineParams(allow_interruptions=True))
+        peer.task = task
+        runner = PipelineRunner(handle_sigint=False)
+
+        @connection.event_handler("closed")
+        async def _closed(_conn: SmallWebRTCConnection) -> None:
+            await room.remove(identity)
+            await task.cancel()
+
+        await runner.run(task)
+
+    uvicorn.run(app, host=args.host, port=args.port)
+
+
+if __name__ == "__main__":
+    main()

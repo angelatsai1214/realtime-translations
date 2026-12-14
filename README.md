@@ -31,12 +31,21 @@ The interpreter worker never waits for end-of-turn. It flushes on punctuation, a
 
 ## Two processes
 
-1. **This Next.js app** — join screen, room, captions, audio mix, LiveKit tokens.
-2. **The Python worker in `agent/`** — STT → translate → TTS. It must keep running. The published website cannot run that worker.
+1. **This Next.js app** (`src/`) — join screen, pipeline picker, room, captions, audio mix.
+2. **A Python interpreter** in `agent/` — STT → clause buffer → translate → TTS. The published website cannot run that worker.
+
+Pick a transport on the join screen:
+
+| Transport | Worker | Needs |
+| --- | --- | --- |
+| **LiveKit** | `npm run agent` | LiveKit Cloud keys. STT/TTS can stay on LiveKit Inference. |
+| **Pipecat** | `npm run pipecat` | No LiveKit. Direct Deepgram + Cartesia (or local Whisper/Kokoro). |
+
+The person who starts the call locks STT, TTS, translate, and transport for that room.
 
 ## Run locally
 
-1. Copy `.env.example` to `.env.local` and fill LiveKit Cloud values from [cloud.livekit.io](https://cloud.livekit.io).
+1. Copy `.env.example` to `.env.local`.
 2. Web UI:
 
    ```bash
@@ -44,17 +53,17 @@ The interpreter worker never waits for end-of-turn. It flushes on punctuation, a
    npm run dev
    ```
 
-3. Interpreter worker (second terminal):
+3. Interpreter worker (second terminal), matching what you pick in the UI:
 
    ```bash
-   npm run agent
+   npm run agent      # LiveKit
+   # or, after: cd agent && uv sync --extra pipecat
+   npm run pipecat    # Pipecat SmallWebRTC on :7860
    ```
 
-   That is `uv run python agent.py dev` inside `agent/`. The worker registers as `interpreter` and is dispatched when someone joins a room.
+4. Open the app, pick **繁體中文**, choose LiveKit or Pipecat, and start a call. Send the room link. The other person picks **English**.
 
-4. Open the app, pick **繁體中文** for your dad and start a call. Send the room link to the English speaker. They pick **English**.
-
-Optional: `GOOGLE_TRANSLATE_API_KEY` makes clause translation faster than the LLM fallback. LiveKit Inference still covers STT and TTS with only the LiveKit keys.
+Optional: `GOOGLE_TRANSLATE_API_KEY` makes clause translation faster than the LLM fallback.
 
 ## STT / TTS models
 
@@ -126,7 +135,20 @@ uv run python -m unittest tests.test_clauses
 
 ## Repo layout
 
-- `src/app` — join + room UI
-- `src/app/api/token` — mints a LiveKit token with a `language` attribute and dispatches the interpreter
-- `agent/src/interpreter/pipeline.py` — per-speaker STT, clause flush, translate, TTS
+```
+src/                  Next.js UI (TypeScript)
+  app/api/            tokens, room settings, Pipecat offer proxy
+  components/         join, pipeline picker, LiveKit room, Pipecat room
+  lib/pipeline.ts     shared model IDs (transport / STT / TTS / translate)
+agent/                Python workers
+  src/interpreter/    shared clause buffer, translate, settings, languages
+  agent.py            LiveKit Agents entry
+  pipecat_server.py   Pipecat SmallWebRTC entry
+```
+
+- `src/app/api/token` — LiveKit token + room settings on participant attributes
+- `src/app/api/pipecat/offer` — proxies WebRTC signaling to the Pipecat worker
+- `agent/src/interpreter/pipeline.py` — LiveKit per-speaker STT → clause → translate → TTS
+- `agent/src/interpreter/pipecat_hub.py` — same overlap logic over SmallWebRTC rooms
 - `agent/src/interpreter/clauses.py` — overlapping clause splitter
+- `agent/src/interpreter/settings.py` — same IDs as `src/lib/pipeline.ts`

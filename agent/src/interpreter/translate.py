@@ -21,26 +21,35 @@ _SYSTEM = (
 
 
 class Translator:
-    def __init__(self) -> None:
+    def __init__(self, prefer: str = "gemini-flash-lite") -> None:
+        self._prefer = prefer
         self._google_key = os.getenv("GOOGLE_TRANSLATE_API_KEY", "").strip()
         self._libre_url = os.getenv("LIBRETRANSLATE_URL", "").strip().rstrip("/")
-        model = os.getenv("TRANSLATE_LLM_MODEL", "google/gemini-3.1-flash-lite")
-        self._llm = inference.LLM(model=model)
+        self._llm = None
 
     async def translate(self, text: str, *, source: Language, target: Language) -> str:
         if source.code == target.code:
             return text
-        if self._google_key:
+        order = [self._prefer, "google", "libretranslate", "gemini-flash-lite"]
+        seen: set[str] = set()
+        last_error: Exception | None = None
+        for backend in order:
+            if backend in seen:
+                continue
+            seen.add(backend)
             try:
-                return await self._google_translate(text, source=source, target=target)
-            except Exception:
-                logger.exception("Google Translate failed; trying the next backend")
-        if self._libre_url:
-            try:
-                return await self._libre_translate(text, source=source, target=target)
-            except Exception:
-                logger.exception("LibreTranslate failed; falling back to LLM")
-        return await self._llm_translate(text, source=source, target=target)
+                if backend == "google" and self._google_key:
+                    return await self._google_translate(text, source=source, target=target)
+                if backend == "libretranslate" and self._libre_url:
+                    return await self._libre_translate(text, source=source, target=target)
+                if backend == "gemini-flash-lite":
+                    return await self._llm_translate(text, source=source, target=target)
+            except Exception as exc:
+                last_error = exc
+                logger.exception("%s translation failed", backend)
+        if last_error:
+            raise last_error
+        return text
 
     async def _google_translate(
         self, text: str, *, source: Language, target: Language
@@ -88,6 +97,9 @@ class Translator:
             role="user",
             content=f"Source language: {source.name}\nText:\n{text}",
         )
+        if self._llm is None:
+            model = os.getenv("TRANSLATE_LLM_MODEL", "google/gemini-3.1-flash-lite")
+            self._llm = inference.LLM(model=model)
         stream = self._llm.chat(chat_ctx=context)
         parts: list[str] = []
         async for chunk in stream:
