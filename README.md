@@ -114,7 +114,7 @@ This repo’s checks are:
 ./scripts/check.sh
 ```
 
-That runs Ruff + the clause-buffer tests, then the web lint. Same jobs live in `.github/workflows/check.yml` if you push the repo to GitHub. Until then, the script is the CI.
+That runs Ruff + the clause-buffer tests, then the web lint. Same jobs live in `.github/workflows/check.yml`. Dependabot (`.github/dependabot.yml`) opens weekly PRs for npm, uv, and GitHub Actions.
 
 Pre-commit, if you want it on every save:
 
