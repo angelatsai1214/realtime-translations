@@ -133,7 +133,7 @@ uv run python -m unittest tests.test_clauses
 
 - Host the Next.js app as usual. Set `LIVEKIT_URL`, `LIVEKIT_API_KEY`, and `LIVEKIT_API_SECRET`.
 - Run the worker on a small always-on machine, or deploy it with [LiveKit Cloud Agents](https://docs.livekit.io/agents/ops/deployment/): `lk agent create` from `agent/`.
-- Publish the site as **public** if your dad and the English speaker do not share a Cursor login.
+- The hosted Grok Build app is private: join tokens and the interpreter only run for a signed-in viewer. Keep LiveKit keys on the worker you run, not in the browser.
 
 ## Repo layout
 

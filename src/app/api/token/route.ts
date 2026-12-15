@@ -1,41 +1,27 @@
 import { AccessToken } from "livekit-server-sdk";
 import { RoomAgentDispatch, RoomConfiguration } from "@livekit/protocol";
-import { isSameOriginMutation } from "@/lib/csrf";
+import { jsonError, jsonOk, requireCaller } from "@/lib/guard";
 import { AGENT_NAME, isLanguageCode, LANGUAGE_ATTRIBUTE } from "@/lib/languages";
 import { readLiveKitConfig } from "@/lib/livekit-env";
 import { parsePipeline } from "@/lib/pipeline";
 import { upsertRoom } from "@/lib/room-store";
 
-const WINDOW_MS = 60_000;
-const MAX_PER_WINDOW = 20;
-const hits = new Map<string, number[]>();
-
 export async function POST(request: Request) {
-  if (!isSameOriginMutation(request)) {
-    return Response.json({ error: "Forbidden" }, { status: 403 });
+  const caller = await requireCaller(request, { mutation: true });
+  if (caller instanceof Response) {
+    return caller;
   }
 
   const config = readLiveKitConfig();
   if (!config) {
-    return Response.json(
-      {
-        error: "LiveKit is not configured",
-        configured: false,
-      },
-      { status: 503 },
-    );
-  }
-
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
-  if (tooMany(ip)) {
-    return Response.json({ error: "Too many requests" }, { status: 429 });
+    return jsonError("LiveKit is not configured", 503, { configured: false });
   }
 
   let body: unknown;
   try {
     body = await request.json();
   } catch {
-    return Response.json({ error: "Invalid JSON" }, { status: 400 });
+    return jsonError("Invalid JSON", 400);
   }
 
   const payload = body as {
@@ -50,10 +36,10 @@ export async function POST(request: Request) {
   const language = String(payload.language ?? "");
 
   if (!room) {
-    return Response.json({ error: "Enter a room code" }, { status: 400 });
+    return jsonError("Enter a room code", 400);
   }
   if (!isLanguageCode(language)) {
-    return Response.json({ error: "Pick a language" }, { status: 400 });
+    return jsonError("Pick a language", 400);
   }
   const settings = upsertRoom(room, parsePipeline(payload.settings)).settings;
 
@@ -81,7 +67,7 @@ export async function POST(request: Request) {
     agents: [new RoomAgentDispatch({ agentName: AGENT_NAME })],
   });
 
-  return Response.json({
+  return jsonOk({
     token: await token.toJwt(),
     url: config.url,
     identity,
@@ -92,7 +78,10 @@ export async function POST(request: Request) {
 }
 
 function sanitizeRoom(value: string): string {
-  return value.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 24);
+  return value
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "")
+    .slice(0, 24);
 }
 
 function sanitizeName(value: string): string {
@@ -114,12 +103,4 @@ function randomId(length: number): string {
   const bytes = new Uint8Array(length);
   crypto.getRandomValues(bytes);
   return Array.from(bytes, (byte) => alphabet[byte % alphabet.length]).join("");
-}
-
-function tooMany(ip: string): boolean {
-  const now = Date.now();
-  const recent = (hits.get(ip) ?? []).filter((time) => now - time < WINDOW_MS);
-  recent.push(now);
-  hits.set(ip, recent);
-  return recent.length > MAX_PER_WINDOW;
 }

@@ -1,19 +1,21 @@
-import { isSameOriginMutation } from "@/lib/csrf";
+import { jsonError, requireCaller } from "@/lib/guard";
 import { parsePipeline } from "@/lib/pipeline";
 import { readPipecatUrl } from "@/lib/pipecat-env";
 import { upsertRoom } from "@/lib/room-store";
 import { normalizeRoomCode } from "@/lib/room-code";
 
 export async function POST(request: Request) {
-  if (!isSameOriginMutation(request)) {
-    return Response.json({ error: "Forbidden" }, { status: 403 });
+  const caller = await requireCaller(request, { mutation: true });
+  if (caller instanceof Response) {
+    return caller;
   }
   return proxy(request, "POST");
 }
 
 export async function PATCH(request: Request) {
-  if (!isSameOriginMutation(request)) {
-    return Response.json({ error: "Forbidden" }, { status: 403 });
+  const caller = await requireCaller(request, { mutation: true });
+  if (caller instanceof Response) {
+    return caller;
   }
   return proxy(request, "PATCH");
 }
@@ -23,7 +25,7 @@ async function proxy(request: Request, method: "POST" | "PATCH") {
   try {
     body = await request.json();
   } catch {
-    return Response.json({ error: "Invalid JSON" }, { status: 400 });
+    return jsonError("Invalid JSON", 400);
   }
 
   if (method === "POST" && body && typeof body === "object") {
@@ -48,12 +50,12 @@ async function proxy(request: Request, method: "POST" | "PATCH") {
     const text = await response.text();
     return new Response(text, {
       status: response.status,
-      headers: { "content-type": response.headers.get("content-type") ?? "application/json" },
+      headers: {
+        "content-type": response.headers.get("content-type") ?? "application/json",
+        "cache-control": "private, no-store",
+      },
     });
   } catch {
-    return Response.json(
-      { error: "Pipecat worker is not running", configured: false },
-      { status: 503 },
-    );
+    return jsonError("Pipecat worker is not running", 503, { configured: false });
   }
 }
