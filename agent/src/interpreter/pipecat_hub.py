@@ -177,7 +177,15 @@ def build_stt(language: Language, settings: PipelineSettings):
     from pipecat.services.deepgram.stt import DeepgramSTTService
     from pipecat.transcriptions.language import Language as PLanguage
 
-    if settings.stt_is_local:
+    if settings.stt == "faster-whisper":
+        from .pipecat_local import pipecat_faster_whisper
+
+        return pipecat_faster_whisper(language)
+    if settings.stt == "vosk":
+        from .pipecat_local import pipecat_vosk
+
+        return pipecat_vosk(language)
+    if settings.stt == "whisper-local":
         from pipecat.services.openai.stt import OpenAISTTService
 
         return OpenAISTTService(
@@ -203,7 +211,11 @@ def build_tts(language: Language, settings: PipelineSettings):
     from pipecat.services.cartesia.tts import CartesiaTTSService
     from pipecat.transcriptions.language import Language as PLanguage
 
-    if settings.tts_is_local:
+    if settings.tts == "piper":
+        from .pipecat_local import pipecat_piper
+
+        return pipecat_piper(language)
+    if settings.tts == "kokoro-local":
         from pipecat.services.openai.tts import OpenAITTSService
 
         return OpenAITTSService(

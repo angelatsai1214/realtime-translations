@@ -4,9 +4,17 @@ from dataclasses import dataclass
 from typing import Any
 
 TRANSPORTS = ("livekit", "pipecat")
-STT_MODELS = ("deepgram-nova-3", "deepgram-nova-2", "whisper-local")
-TTS_MODELS = ("cartesia-sonic-3", "cartesia-sonic-2", "kokoro-local")
+STT_MODELS = (
+    "deepgram-nova-3",
+    "deepgram-nova-2",
+    "faster-whisper",
+    "vosk",
+    "whisper-local",
+)
+TTS_MODELS = ("cartesia-sonic-3", "cartesia-sonic-2", "piper", "kokoro-local")
 TRANSLATE_MODELS = ("gemini-flash-lite", "google", "libretranslate")
+LOCAL_STT = frozenset({"faster-whisper", "vosk", "whisper-local"})
+LOCAL_TTS = frozenset({"piper", "kokoro-local"})
 
 STT_INFERENCE = {
     "deepgram-nova-3": "deepgram/nova-3",
@@ -35,11 +43,11 @@ class PipelineSettings:
 
     @property
     def stt_is_local(self) -> bool:
-        return self.stt == "whisper-local"
+        return self.stt in LOCAL_STT
 
     @property
     def tts_is_local(self) -> bool:
-        return self.tts == "kokoro-local"
+        return self.tts in LOCAL_TTS
 
 
 def parse_settings(raw: Any) -> PipelineSettings:

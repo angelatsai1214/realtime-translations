@@ -1,6 +1,12 @@
 export const TRANSPORTS = ["livekit", "pipecat"] as const;
-export const STT_MODELS = ["deepgram-nova-3", "deepgram-nova-2", "whisper-local"] as const;
-export const TTS_MODELS = ["cartesia-sonic-3", "cartesia-sonic-2", "kokoro-local"] as const;
+export const STT_MODELS = [
+  "deepgram-nova-3",
+  "deepgram-nova-2",
+  "faster-whisper",
+  "vosk",
+  "whisper-local",
+] as const;
+export const TTS_MODELS = ["cartesia-sonic-3", "cartesia-sonic-2", "piper", "kokoro-local"] as const;
 export const TRANSLATE_MODELS = ["gemini-flash-lite", "google", "libretranslate"] as const;
 
 export type TransportId = (typeof TRANSPORTS)[number];
@@ -118,10 +124,22 @@ export const PIPELINE_OPTIONS: {
       hintZh: "串流辨識，較舊的型號。",
     },
     {
+      id: "faster-whisper",
+      label: "Faster-Whisper (local)",
+      hint: "No API key. Runs in the worker. Waits for a pause, so overlap is worse.",
+      hintZh: "不必 API 金鑰，在翻譯程式裡執行。要等你停頓，比較無法疊聲。",
+    },
+    {
+      id: "vosk",
+      label: "Vosk (local)",
+      hint: "No API key. Streaming and offline. Quality is lower than Whisper or Deepgram.",
+      hintZh: "不必 API 金鑰。離線串流。品質比 Whisper 或 Deepgram 差。",
+    },
+    {
       id: "whisper-local",
-      label: "Whisper (local)",
-      hint: "Open source. Waits for a pause, so overlap is worse.",
-      hintZh: "開源。要等你停頓，比較無法疊聲。",
+      label: "Whisper HTTP server",
+      hint: "Open source via a local OpenAI-compatible server (Speaches / faster-whisper-server).",
+      hintZh: "開源。指向本機 OpenAI 相容伺服器（Speaches / faster-whisper-server）。",
     },
   ],
   tts: [
@@ -138,9 +156,15 @@ export const PIPELINE_OPTIONS: {
       hintZh: "前一代 Cartesia 聲音。",
     },
     {
+      id: "piper",
+      label: "Piper (local)",
+      hint: "No API key. In-process ONNX voice. First run downloads the voice.",
+      hintZh: "不必 API 金鑰。程式內 ONNX 聲音。第一次會下載聲線。",
+    },
+    {
       id: "kokoro-local",
-      label: "Kokoro (local)",
-      hint: "Open weights via Kokoro-FastAPI.",
+      label: "Kokoro HTTP server",
+      hint: "Open weights via a local Kokoro-FastAPI server.",
       hintZh: "開源權重，走本機 Kokoro-FastAPI。",
     },
   ],

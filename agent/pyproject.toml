@@ -13,9 +13,13 @@ dependencies = [
 oss = [
     "livekit-plugins-openai>=1.2",
     "livekit-plugins-silero>=1.2",
+    "faster-whisper>=1.1",
+    "piper-tts>=1.2",
+    "vosk>=0.3.45",
+    "numpy>=2.0",
 ]
 pipecat = [
-    "pipecat-ai[webrtc,deepgram,cartesia,openai,silero]>=0.0.90",
+    "pipecat-ai[webrtc,deepgram,cartesia,openai,silero,whisper,piper]>=0.0.90",
     "fastapi>=0.115",
     "uvicorn>=0.34",
 ]

@@ -39,7 +39,7 @@ Pick a transport on the join screen:
 | Transport | Worker | Needs |
 | --- | --- | --- |
 | **LiveKit** | `npm run agent` | LiveKit Cloud keys. STT/TTS can stay on LiveKit Inference. |
-| **Pipecat** | `npm run pipecat` | No LiveKit. Direct Deepgram + Cartesia (or local Whisper/Kokoro). |
+| **Pipecat** | `npm run pipecat` | No LiveKit. Direct Deepgram + Cartesia, or local Faster-Whisper / Vosk / Piper. |
 
 The person who starts the call locks STT, TTS, translate, and transport for that room.
 
@@ -75,32 +75,34 @@ Default (what the 2–3s overlap budget is built around), all through [LiveKit I
 | Translate | **Gemini 3.1 Flash Lite**, or Google Translate if you set a key | Short clauses, not a chatbot. |
 | TTS | **Cartesia Sonic 3** (`cartesia/sonic-3`, `speed=fast`) | First audio in ~100–200ms, including Chinese. |
 
-### Open-source models
+### Open-source models (no vendor API key)
 
-Yes, but they are a different product on STT.
-
-**Whisper / faster-whisper is not streaming.** LiveKit has no official Whisper plugin. You run a local OpenAI-compatible server and point the worker at it. The worker then has to wait for a pause (Silero VAD) before it transcribes. That is consecutive interpretation: the English voice starts after your dad stops, not while he is still talking. Fine for privacy or cost, wrong for the overlap target.
-
-**Kokoro TTS is a good open-weight swap.** It does not need to be streaming the same way — we already synthesize one clause at a time. Piper works the same way.
+Install local engines once:
 
 ```bash
 cd agent
 uv sync --extra oss
 ```
 
+Then pick them on the join screen. First run downloads weights into `~/.cache/beside`.
+
+| Stage | Option | Needs a key? | Overlap |
+| --- | --- | --- | --- |
+| STT | **Faster-Whisper** | No. In-process. | Waits for a pause (consecutive, not simultaneous). |
+| STT | **Vosk** | No. In-process streaming. | Can overlap. Quality is lower than Whisper/Deepgram. |
+| STT | Whisper HTTP | No, but you run Speaches / faster-whisper-server. | Same pause-wait as Faster-Whisper. |
+| TTS | **Piper** | No. In-process ONNX. | Fine — we already speak one clause at a time. Chinese uses a Mandarin voice. |
+| TTS | Kokoro HTTP | No, but you run Kokoro-FastAPI. | Fine. |
+| Translate | LibreTranslate | No. Set `LIBRETRANSLATE_URL`. | Fine. |
+
+Whisper is not a streaming model, so Faster-Whisper and the Whisper HTTP option miss the 2–3s overlap target. Vosk streams without a key but sounds worse. Hybrid that still overlaps: keep Deepgram STT, use Piper for TTS.
+
 ```bash
-# STT: Speaches / faster-whisper-server on :8000
-# TTS: Kokoro-FastAPI on :8880
-STT_BACKEND=openai
+# Optional HTTP servers if you already run them
 STT_BASE_URL=http://127.0.0.1:8000/v1
-TTS_BACKEND=openai
 TTS_BASE_URL=http://127.0.0.1:8880/v1
 TTS_MODEL=kokoro
 ```
-
-Hybrid that still overlaps: keep Deepgram STT, use Kokoro only for TTS.
-
-Open-source translation: set `LIBRETRANSLATE_URL` to a [LibreTranslate](https://github.com/LibreTranslate/LibreTranslate) server.
 
 ## Python CI without GitHub Team
 

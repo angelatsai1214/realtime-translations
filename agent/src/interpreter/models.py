@@ -16,14 +16,22 @@ logger = logging.getLogger("beside.models")
 def create_stt(language: Language, settings: PipelineSettings | None = None) -> stt_mod.STT:
     """Build STT. Default is streaming Deepgram via LiveKit Inference.
 
-    Open-source Whisper is not a streaming model. Pointing STT_BACKEND=openai at a
-    local Whisper/faster-whisper server therefore wraps it in VAD and waits for a
-    pause — that misses the 2–3s overlap target. Use it for offline/privacy mode,
-    not for simultaneous interpretation.
+    Local options that need no vendor API key:
+    - faster-whisper: in-process, VAD-wrapped (waits for a pause)
+    - vosk: in-process streaming
+    - whisper-local: OpenAI-compatible HTTP server
     """
     settings = settings or PipelineSettings()
     backend = os.getenv("STT_BACKEND", "").strip().lower()
-    if settings.stt_is_local or backend in {"openai", "whisper", "local"}:
+    if settings.stt == "faster-whisper" or backend in {"faster-whisper"}:
+        from .local_stt import create_faster_whisper_stt
+
+        return create_faster_whisper_stt(language)
+    if settings.stt == "vosk" or backend in {"vosk"}:
+        from .local_stt import create_vosk_stt
+
+        return create_vosk_stt(language)
+    if settings.stt == "whisper-local" or backend in {"openai", "whisper", "local"}:
         return _openai_stt(language)
     model = STT_INFERENCE.get(settings.stt) or os.getenv("STT_MODEL", "deepgram/nova-3")
     logger.info("STT backend=inference model=%s lang=%s", model, language.stt)
@@ -44,12 +52,17 @@ def create_stt(language: Language, settings: PipelineSettings | None = None) -> 
 def create_tts(language: Language, settings: PipelineSettings | None = None) -> tts_mod.TTS:
     """Build TTS. Default is Cartesia Sonic 3 via LiveKit Inference.
 
-    Kokoro (open weights) works well locally through Kokoro-FastAPI:
-    TTS_BACKEND=openai TTS_BASE_URL=http://127.0.0.1:8880/v1 TTS_MODEL=kokoro
+    Local options that need no vendor API key:
+    - piper: in-process ONNX, downloads the voice on first use
+    - kokoro-local: Kokoro-FastAPI over HTTP
     """
     settings = settings or PipelineSettings()
     backend = os.getenv("TTS_BACKEND", "").strip().lower()
-    if settings.tts_is_local or backend in {"openai", "kokoro", "piper", "local"}:
+    if settings.tts == "piper" or backend == "piper":
+        from .local_tts import create_piper_tts
+
+        return create_piper_tts(language)
+    if settings.tts == "kokoro-local" or backend in {"openai", "kokoro", "local"}:
         return _openai_tts(language)
     model = TTS_INFERENCE.get(settings.tts) or os.getenv("TTS_MODEL", "cartesia/sonic-3")
     logger.info("TTS backend=inference model=%s lang=%s", model, language.tts)
