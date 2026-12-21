@@ -1282,7 +1282,7 @@ wheels = [
 
 [[package]]
 name = "livekit-agents"
-version = "1.9.2"
+version = "1.9.6"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiofiles" },
@@ -1318,9 +1318,9 @@ dependencies = [
     { name = "typing-extensions" },
     { name = "watchfiles" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/19/73/1cda47a7161e2e5ed4fe0638bcbc21ca07c222898c3819aabf243cee2671/livekit_agents-1.9.2.tar.gz", hash = "sha256:75ee1d90835bb79ae0f92f39108bbafa24f7df6b5fee25bc34ff7fb11e17d729", size = 2956010, upload-time = "2026-12-10T19:18:43.15Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/23/73/8112923f51342dfb24e44ac2ca15f2899e80a2424384e350a81d1d132a39/livekit_agents-1.9.6.tar.gz", hash = "sha256:e488bb8f43a92c271202c2ce12f505a8d45e00da70658ef78cfc776944218582", size = 3028766, upload-time = "2026-12-18T19:37:05.64Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/5e/13/5b9d9bf782685efe1e2452f4e202e7bae2e28e57701d7690bb62ef5003a4/livekit_agents-1.9.2-py3-none-any.whl", hash = "sha256:8d3d5bc6cfd29427fde4e3cfb330122200df4916ff3ee55eeebd6aa01ab51b70", size = 3100360, upload-time = "2026-12-10T19:18:41.254Z" },
+    { url = "https://files.pythonhosted.org/packages/0d/c5/e870a271c5a05d103bdac440ff60cb7fd61d21001376bd5d7aa47ef15150/livekit_agents-1.9.6-py3-none-any.whl", hash = "sha256:de4f4d02de26f77675f941e271605d1743de3b53971c027ed6dd658d6bef13ac", size = 3180483, upload-time = "2026-12-18T19:37:03.43Z" },
 ]
 
 [package.optional-dependencies]
@@ -1405,16 +1405,16 @@ wheels = [
 
 [[package]]
 name = "livekit-plugins-openai"
-version = "1.9.2"
+version = "1.9.5"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "httpx2" },
     { name = "livekit-agents", extra = ["codecs", "images"] },
     { name = "openai" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/4d/62/ff1c833e2233ee3c5674c9a58f7a3959a26543ed9295ae67df2bb041ce8c/livekit_plugins_openai-1.9.2.tar.gz", hash = "sha256:d7426fb223c3bf491df911b3e5eded02cf8916fa48bb4f005271d77c56f2e8aa", size = 42735, upload-time = "2026-12-10T19:20:29.4Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/85/93/dd0385326994040e8faf98553d9fd5465630c7eb6ce15a7d94321ffef245/livekit_plugins_openai-1.9.5.tar.gz", hash = "sha256:1e12076b415aaf308c28803bd39e5591b7c100b524801d9492e3f45e8f2441b4", size = 42734, upload-time = "2026-12-17T19:58:53.498Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/79/48/1f6b9b0f7e3e53e23902e6daa142cc539bae4f240df203873e8a44c2a1ae/livekit_plugins_openai-1.9.2-py3-none-any.whl", hash = "sha256:4e88a2bb1bf598e52282033f24d51a775e9349b83fd574ec532551b193daa1d6", size = 50442, upload-time = "2026-12-10T19:20:28.122Z" },
+    { url = "https://files.pythonhosted.org/packages/81/a4/5ea3783cf8e33e807f96728233318c1eee24a913441fa1362d5d035171cd/livekit_plugins_openai-1.9.5-py3-none-any.whl", hash = "sha256:dea130aea8d28c2c0d22497c6b808ba69f72bbb5c2347cbf1aeb15499eb3c773", size = 50443, upload-time = "2026-12-17T19:58:52.44Z" },
 ]
 
 [[package]]
