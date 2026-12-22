@@ -15,12 +15,24 @@ load_dotenv(_root / ".env")
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("beside.pipecat_server")
 
+_OFFER_FIELDS = frozenset({"sdp", "type", "pc_id", "restart_pc", "request_data"})
+
+
+def normalize_webrtc_offer(body: dict) -> dict:
+    """Map JS SmallWebRTCTransport JSON onto the Python dataclass field names."""
+    data = dict(body)
+    if "requestData" in data and "request_data" not in data:
+        data["request_data"] = data.pop("requestData")
+    return {key: data[key] for key in _OFFER_FIELDS if key in data}
+
 
 def main() -> None:
     try:
         import uvicorn
-        from fastapi import BackgroundTasks, FastAPI
+        from fastapi import BackgroundTasks, FastAPI, Request
+        from fastapi.exceptions import RequestValidationError
         from fastapi.middleware.cors import CORSMiddleware
+        from fastapi.responses import JSONResponse
         from pipecat.frames.frames import (
             Frame,
             InterimTranscriptionFrame,
@@ -70,20 +82,32 @@ def main() -> None:
         allow_headers=["*"],
     )
 
+    @app.exception_handler(RequestValidationError)
+    async def validation_error(http_request: Request, exc: RequestValidationError):
+        body = await http_request.body()
+        logger.error("422 on %s: %s", http_request.url.path, exc.errors())
+        logger.error("raw body: %s", body.decode(errors="replace")[:4000])
+        return JSONResponse(status_code=422, content={"detail": exc.errors()})
+
     @app.get("/health")
     async def health() -> dict[str, str]:
         return {"ok": "beside-pipecat"}
 
     @app.post("/api/offer")
-    async def offer(request: SmallWebRTCRequest, background_tasks: BackgroundTasks):
-        async def on_connection(connection: SmallWebRTCConnection) -> None:
-            background_tasks.add_task(run_peer, connection, request.request_data)
+    async def offer(http_request: Request, background_tasks: BackgroundTasks):
+        # JS client sends requestData (camelCase). FastAPI+dataclass rejects that as 422.
+        body = await http_request.json()
+        webrtc_request = SmallWebRTCRequest(**normalize_webrtc_offer(body))
 
-        return await handler.handle_web_request(request, on_connection)
+        async def on_connection(connection: SmallWebRTCConnection) -> None:
+            background_tasks.add_task(run_peer, connection, webrtc_request.request_data)
+
+        return await handler.handle_web_request(webrtc_request, on_connection)
 
     @app.patch("/api/offer")
-    async def ice(request: SmallWebRTCPatchRequest):
-        await handler.handle_patch_request(request)
+    async def ice(http_request: Request):
+        body = await http_request.json()
+        await handler.handle_patch_request(SmallWebRTCPatchRequest(**body))
         return {"status": "success"}
 
     async def run_peer(connection: SmallWebRTCConnection, raw_body: object) -> None:

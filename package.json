@@ -9,7 +9,7 @@
     "lint": "eslint",
     "agent": "cd agent && uv run python agent.py dev",
     "pipecat": "cd agent && uv run python pipecat_server.py --host 127.0.0.1 --port 7860",
-    "test:agent": "cd agent && uv run python -m unittest tests.test_clauses tests.test_settings",
+    "test:agent": "cd agent && uv run python -m unittest tests.test_clauses tests.test_settings tests.test_model_cache tests.test_webrtc_offer",
     "check": "bash scripts/check.sh"
   },
   "dependencies": {
