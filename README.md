@@ -89,7 +89,7 @@ Then pick them on the join screen. First run downloads weights into `~/.cache/be
 | Stage | Option | Needs a key? | Overlap |
 | --- | --- | --- | --- |
 | STT | **Faster-Whisper** | No. In-process. | Waits for a pause (consecutive, not simultaneous). |
-| STT | **Vosk** | No. In-process streaming. | Can overlap. Quality is lower than Whisper/Deepgram. |
+| STT | **Vosk** | No. In-process streaming. **Linux/Windows only** (no macOS wheel). | Can overlap. Quality is lower than Whisper/Deepgram. |
 | STT | Whisper HTTP | No, but you run Speaches / faster-whisper-server. | Same pause-wait as Faster-Whisper. |
 | TTS | **Piper** | No. In-process ONNX. | Fine — we already speak one clause at a time. Chinese uses a Mandarin voice. |
 | TTS | Kokoro HTTP | No, but you run Kokoro-FastAPI. | Fine. |

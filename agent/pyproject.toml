@@ -15,7 +15,8 @@ oss = [
     "livekit-plugins-silero>=1.2",
     "faster-whisper>=1.1",
     "piper-tts>=1.2",
-    "vosk>=0.3.45",
+    # No macOS wheel (including Apple Silicon). Linux/Windows only.
+    "vosk>=0.3.45; sys_platform != 'darwin'",
     "numpy>=2.0",
 ]
 pipecat = [

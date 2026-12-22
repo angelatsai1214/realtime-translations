@@ -132,8 +132,8 @@ export const PIPELINE_OPTIONS: {
     {
       id: "vosk",
       label: "Vosk (local)",
-      hint: "No API key. Streaming and offline. Quality is lower than Whisper or Deepgram.",
-      hintZh: "不必 API 金鑰。離線串流。品質比 Whisper 或 Deepgram 差。",
+      hint: "No API key. Streaming and offline. Linux/Windows only — no macOS wheel. Quality is lower than Whisper or Deepgram.",
+      hintZh: "不必 API 金鑰。離線串流。僅 Linux／Windows（macOS 沒有套件）。品質比 Whisper 或 Deepgram 差。",
     },
     {
       id: "whisper-local",

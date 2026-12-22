@@ -40,7 +40,14 @@ def pipecat_vosk(language: Language):
         UserStoppedSpeakingFrame,
     )
     from pipecat.processors.frame_processor import FrameDirection, FrameProcessor
-    from vosk import KaldiRecognizer, Model
+
+    try:
+        from vosk import KaldiRecognizer, Model
+    except ImportError as exc:
+        raise RuntimeError(
+            "vosk is not installed. It has no macOS wheel; on Apple Silicon use "
+            "Faster-Whisper. On Linux/Windows: cd agent && uv sync --extra oss"
+        ) from exc
 
     model = Model(str(ensure_vosk_model(language.code)))
     rec = KaldiRecognizer(model, 16000)
