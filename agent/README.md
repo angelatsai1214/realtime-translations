@@ -2,9 +2,12 @@
 
 Python LiveKit agent for Beside. Run it from the repo root with `npm run agent`, or:
 
+Python **3.12–3.14** only. 3.15 cannot install `onnxruntime` (Piper / Faster-Whisper). `uv` reads `.python-version` and will download 3.14 if your default is 3.15:
+
 ```bash
 cd agent
-uv sync
+uv python pin 3.14
+uv sync --python 3.14 --extra oss --extra pipecat
 uv run python agent.py dev
 ```
 

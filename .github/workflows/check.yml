@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
-      - run: uv sync --group dev
+      - run: uv sync --python 3.14 --group dev
       - run: uv run ruff check src tests
       - run: uv run python -m unittest tests.test_clauses
 

@@ -5,7 +5,7 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 
 echo "== Python tests =="
 cd "$root/agent"
-uv sync --group dev
+uv sync --python 3.14 --group dev
 uv run ruff check src tests
 uv run python -m unittest tests.test_clauses tests.test_settings tests.test_model_cache
 

@@ -38,7 +38,6 @@ yarn-error.log*
 agent/.venv
 agent/**/__pycache__/
 agent/.ruff_cache
-agent/.python-version
 *.pyc
 
 # vercel

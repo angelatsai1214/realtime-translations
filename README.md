@@ -57,7 +57,7 @@ The person who starts the call locks STT, TTS, translate, and transport for that
 
    ```bash
    npm run agent      # LiveKit
-   # or, after: cd agent && uv sync --extra pipecat
+   # or, after: cd agent && uv sync --python 3.14 --extra oss --extra pipecat
    npm run pipecat    # Pipecat SmallWebRTC on :7860
    ```
 
