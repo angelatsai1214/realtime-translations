@@ -12,7 +12,7 @@ It loads `../.env.local`. See the root README for the STT → translate → TTS 
 
 ```bash
 uv sync --group dev          # ruff + tests
-uv sync --extra oss          # Faster-Whisper, Piper; Vosk on Linux/Windows only
+uv sync --extra oss          # Faster-Whisper, Vosk, Piper (no vendor API keys)
 uv sync --extra pipecat      # Pipecat SmallWebRTC worker
 uv run python -m unittest tests.test_clauses tests.test_settings tests.test_model_cache
 uv run python pipecat_server.py --host 127.0.0.1 --port 7860

@@ -125,10 +125,7 @@ class VoskSTT(stt.STT):
         try:
             from vosk import Model
         except ImportError as exc:
-            raise RuntimeError(
-                "vosk is not installed. It has no macOS wheel; on Apple Silicon use "
-                "Faster-Whisper. On Linux/Windows: cd agent && uv sync --extra oss"
-            ) from exc
+            raise RuntimeError("vosk is not installed. From agent/: uv sync --extra oss") from exc
         path = ensure_vosk_model(key)
         logger.info("loading Vosk model %s", path)
         loaded = Model(str(path))
