@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import asyncio
 import logging
 import sys
 from pathlib import Path
@@ -29,7 +30,7 @@ def normalize_webrtc_offer(body: dict) -> dict:
 def main() -> None:
     try:
         import uvicorn
-        from fastapi import BackgroundTasks, FastAPI, Request
+        from fastapi import FastAPI, Request
         from fastapi.exceptions import RequestValidationError
         from fastapi.middleware.cors import CORSMiddleware
         from fastapi.responses import JSONResponse
@@ -94,19 +95,18 @@ def main() -> None:
         return {"ok": "beside-pipecat"}
 
     @app.post("/api/offer")
-    async def offer(http_request: Request, background_tasks: BackgroundTasks):
-        # JS client sends requestData (camelCase). FastAPI+dataclass rejects that as 422.
-        body = await http_request.json()
+    async def offer(body: dict):
+        # JSON body, not FastAPI Request DI. Nested imports +
+        # from __future__ import annotations made Request look like a query param.
         webrtc_request = SmallWebRTCRequest(**normalize_webrtc_offer(body))
 
         async def on_connection(connection: SmallWebRTCConnection) -> None:
-            background_tasks.add_task(run_peer, connection, webrtc_request.request_data)
+            asyncio.create_task(run_peer(connection, webrtc_request.request_data))
 
         return await handler.handle_web_request(webrtc_request, on_connection)
 
     @app.patch("/api/offer")
-    async def ice(http_request: Request):
-        body = await http_request.json()
+    async def ice(body: dict):
         await handler.handle_patch_request(SmallWebRTCPatchRequest(**body))
         return {"status": "success"}
 
