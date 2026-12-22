@@ -5,7 +5,7 @@ import { upsertRoom } from "@/lib/room-store";
 import { normalizeRoomCode } from "@/lib/room-code";
 
 export async function POST(request: Request) {
-  const caller = await requireCaller(request, { mutation: true });
+  const caller = await requireCaller(request, { mutation: true, maxPerWindow: 40 });
   if (caller instanceof Response) {
     return caller;
   }
@@ -13,7 +13,8 @@ export async function POST(request: Request) {
 }
 
 export async function PATCH(request: Request) {
-  const caller = await requireCaller(request, { mutation: true });
+  // ICE trickle sends many patches; do not share the tight token bucket.
+  const caller = await requireCaller(request, { mutation: true, maxPerWindow: 300 });
   if (caller instanceof Response) {
     return caller;
   }

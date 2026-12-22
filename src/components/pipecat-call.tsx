@@ -41,6 +41,7 @@ export function PipecatCall({
   useEffect(() => {
     let cancelled = false;
     const client = new PipecatClient({
+      connectionTimeoutMs: 120_000,
       transport: new SmallWebRTCTransport({
         iceServers: [{ urls: "stun:stun.l.google.com:19302" }],
       }),
@@ -106,9 +107,12 @@ export function PipecatCall({
         if (cancelled) {
           return;
         }
-        const message = err instanceof Error ? err.message : "";
-        if (message.toLowerCase().includes("microphone")) {
+        const message = err instanceof Error ? err.message : String(err);
+        const lower = message.toLowerCase();
+        if (lower.includes("microphone")) {
           setError(copy.errorMic);
+        } else if (lower.includes("429") || lower.includes("too many")) {
+          setError(copy.errorTooMany);
         } else {
           setConfigured(false);
           setError(copy.sampleBannerPipecat);
@@ -120,7 +124,7 @@ export function PipecatCall({
       void client.disconnect();
       clientRef.current = null;
     };
-  }, [code, copy.errorMic, copy.sampleBannerPipecat, language, name, settings]);
+  }, [code, copy.errorMic, copy.errorTooMany, copy.sampleBannerPipecat, language, name, settings]);
 
   async function toggleMic() {
     const client = clientRef.current;

@@ -111,6 +111,19 @@ def main() -> None:
         return {"status": "success"}
 
     async def run_peer(connection: SmallWebRTCConnection, raw_body: object) -> None:
+        try:
+            await _run_peer(connection, raw_body)
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            logger.exception("peer pipeline failed")
+            close = getattr(connection, "disconnect", None) or getattr(connection, "close", None)
+            if close:
+                result = close()
+                if hasattr(result, "__await__"):
+                    await result
+
+    async def _run_peer(connection: SmallWebRTCConnection, raw_body: object) -> None:
         body = raw_body if isinstance(raw_body, dict) else {}
         room_code = str(body.get("room") or "lobby").lower()
         name = str(body.get("name") or "Guest")
@@ -122,6 +135,7 @@ def main() -> None:
             webrtc_connection=connection,
             params=TransportParams(audio_in_enabled=True, audio_out_enabled=True),
         )
+        logger.info("loading TTS for %s (%s)", name, settings.tts)
         tts = build_tts(language, settings)
         peer = Peer(
             identity=identity,
@@ -153,6 +167,7 @@ def main() -> None:
                     await room.flush(peer)
                 await self.push_frame(frame, direction)
 
+        logger.info("loading STT for %s (%s); first run may download models", name, settings.stt)
         stt = build_stt(language, settings)
         pipeline = Pipeline(
             [

@@ -7,7 +7,7 @@ import { parsePipeline } from "@/lib/pipeline";
 import { upsertRoom } from "@/lib/room-store";
 
 export async function POST(request: Request) {
-  const caller = await requireCaller(request, { mutation: true });
+  const caller = await requireCaller(request, { mutation: true, maxPerWindow: 20 });
   if (caller instanceof Response) {
     return caller;
   }
