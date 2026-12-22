@@ -15,7 +15,7 @@ jobs:
         working-directory: agent
     steps:
       - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@v7
       - run: uv sync --python 3.14 --group dev
       - run: uv run ruff check src tests pipecat_server.py
       - run: uv run python -m unittest tests.test_clauses tests.test_settings tests.test_model_cache tests.test_webrtc_offer
